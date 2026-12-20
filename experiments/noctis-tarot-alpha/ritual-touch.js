@@ -126,21 +126,60 @@
     dest.classList.add('receiving');a.finished.catch(()=>{}).finally(()=>{g.remove();dest.classList.remove('receiving')});
   }
   function choose(card,i,ghost){
-    const n=picked.length;if(n>=spread||card.classList.contains('chosen')){ghost?.remove();return}
+    const n=picked.length;if(n>=spread||card.disabled||card.classList.contains('chosen')){ghost?.remove();return}
     const g=ghost||(!reduced()?ghostOf(card,card.getBoundingClientRect()):null);
+    const ix=pool.findIndex(c=>c.id===card.dataset.candidate);
+    if(ix<0){g?.remove();return}
+    if(ix)[pool[0],pool[ix]]=[pool[ix],pool[0]];
     originalPick(card,i);
+    labelPlaces();
     finishFlight(g,tray.children[n]);
   }
   pickCard=(card,i)=>choose(card,i);
+  let round=0;
+  function labelPlaces(){[...tray.children].forEach((el,i)=>el.setAttribute('aria-label','Позиция '+(i+1)+' из '+spread))}
   renderDeck=function(){
-    originalDeal();const cards=[...deck.querySelectorAll('.floating-card')];
-    cards.forEach((card,i)=>{card.dataset.ritualSlot=i;if(reduced())return;
-      const wave=(i-(cards.length-1)/2)*5;
-      card.animate([{transform:'translate(0,30px) rotate(0deg)',opacity:.23},{transform:`translate(${wave*2.7}px,-25px) rotate(${wave*1.6}deg)`,opacity:.94,offset:.46},{transform:getComputedStyle(card).transform,opacity:1}],{duration:445+i*27,easing:'cubic-bezier(.24,.75,.32,1)'});
+    originalDeal();labelPlaces();
+    const stamp=++round,cards=[...deck.querySelectorAll('.floating-card')], note=$('#pickNote'), normal=note.textContent;
+    cards.forEach((card,i)=>{card.dataset.ritualSlot=i;card.dataset.candidate=pool[i].id});
+    if(reduced())return;
+    note.textContent='Перемешиваем колоду…';
+    cards.forEach(card=>{card.disabled=true;card.style.visibility='hidden'});
+    const distance=Math.min(116,deck.clientWidth*.29);
+    const piles=[-1,1,-1,1].map((dir,i)=>{
+      const el=document.createElement('span');el.className='ritual-packet';el.innerHTML=cardBack();el.setAttribute('aria-hidden','true');
+      el.style.width=cards[0].offsetWidth+'px';deck.append(el);
+      const base='translate(-50%,-50%) ', x=dir*distance*(i<2?.83:.44);
+      const anim=el.animate([
+        {transform:base+'rotate(0deg)',opacity:i<2?1:0},
+        {transform:base+`translate(${x}px,${i<2?-14:13}px) rotate(${dir*18}deg)`,opacity:1,offset:.34},
+        {transform:base+`translate(${-x*.31}px,${8+i*2}px) rotate(${-dir*8}deg)`,opacity:1,offset:.66},
+        {transform:base+`translateY(${i*1.6}px) rotate(0deg)`,opacity:1}
+      ],{duration:500,delay:i*24,easing:'cubic-bezier(.27,.65,.25,1)',fill:'both'});
+      return [el,anim.finished.catch(()=>{})];
+    });
+    Promise.all(piles.map(([,p])=>p)).then(()=>{
+      piles.forEach(([el])=>el.remove());
+      if(stamp!==round||currentView!=='deal')return;
+      note.textContent='Раздаём карты…';
+      [...tray.children].forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(12px) scale(.8)'},{opacity:1,transform:'none'}],{duration:260,delay:35*i,easing:'ease-out',fill:'backwards'}));
+      const seq=cards.map((card,i)=>{
+        const end=getComputedStyle(card).transform;card.style.visibility='';
+        return card.animate([{transform:'translate(0,-12px) scale(.93)',opacity:0},{transform:end,opacity:1}],{duration:315,delay:i*45,easing:'cubic-bezier(.2,.7,.25,1)',fill:'backwards'}).finished.catch(()=>{});
+      });
+      return Promise.all(seq).then(()=>{if(stamp===round&&currentView==='deal'){note.textContent=normal;cards.forEach(card=>card.disabled=false);}});
     });
   };
+  function arrive(items,step){
+    if(reduced())return;
+    [...items].forEach((el,i)=>el?.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:275,delay:step*i,easing:'ease-out',fill:'backwards'}));
+  }
+  const oldRenderReading=renderReading;
+  renderReading=function(r){oldRenderReading(r);arrive([$('#readQuestion'),...$('#resultsGrid').children,$('#readingSheet')],38)};
+  const oldReveal=goReveal;
+  goReveal=function(){oldReveal();if(currentView==='reveal')arrive($('#revealGrid').children,62)};
   deck.addEventListener('pointerdown',e=>{
-    const card=e.target.closest('.floating-card');if(!card||card.classList.contains('chosen')||!e.isPrimary||e.button!==0)return;
+    const card=e.target.closest('.floating-card');if(!card||card.disabled||card.classList.contains('chosen')||!e.isPrimary||e.button!==0)return;
     ignorePick=null;pickDrag={id:e.pointerId,card,x:e.clientX,y:e.clientY,box:card.getBoundingClientRect(),ghost:null};
   });
   deck.addEventListener('pointermove',e=>{
