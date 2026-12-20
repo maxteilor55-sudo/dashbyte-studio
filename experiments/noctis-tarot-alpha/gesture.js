@@ -45,7 +45,7 @@
   let swallowed;
   document.addEventListener('pointerdown',e=>{
     const el=e.target.closest(selector);
-    if(!el||!e.isPrimary||e.button!==0||!(el.closest('#modalArt')||document.body.classList.contains('hand-mode')))return;
+    if(!el||!e.isPrimary||e.button!==0||!(el.closest('#modalArt,#inspectArt')||document.body.classList.contains('hand-mode')))return;
     held={el,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};swallowed=null;e.stopPropagation();
   },true);
   document.addEventListener('pointermove',e=>{

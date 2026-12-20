@@ -48,3 +48,52 @@ body:has(#view-home.active) .navlink.active{color:#f3e7fb;background:#ba8dd728}
 @media(min-width:761px){#view-home .table-foot{padding-inline:20px}}
 @media(max-width:620px){#view-home .table-foot{gap:12px;padding-inline:4px}#view-home .table-actions{width:100%;grid-template-columns:1.35fr 1fr}}
 @media(max-height:520px){#view-home .table-shell{min-height:320px}#view-home .stack-card,#view-home .stack-fan{width:min(35vw,100px)}}
+
+/* Continuous violet surface and frosted tools. */
+body{isolation:isolate;background:#21152c;--paper:#2d1e3c;--black:#100918;--felt:#311c41}
+body::before,body:has(#view-home.active)::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 38% 30%,#715083a8 0%,#483057 35%,transparent 73%),radial-gradient(ellipse at 75% 62%,#21112966 3%,#130c1bee 90%),#382343}
+body::after,body:has(#view-home.active)::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.38;mix-blend-mode:soft-light;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.37 .88' numOctaves='3' seed='8' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='%23c9accb' filter='url(%23v)'/%3E%3C/svg%3E")}
+body .mast,body:has(#view-home.active) .mast{position:relative;z-index:3;border:1px solid #f3d9ff43;border-top-color:#f6e1ff66;border-radius:14px;margin:6px auto 0;width:calc(100% - var(--pad)*2);height:49px;padding:0 12px;background:linear-gradient(138deg,#f3d3ff33,#9b75b522 45%,#2d173736);backdrop-filter:blur(16px) saturate(135%);box-shadow:inset 0 1px 5px #ffeaff24,0 6px 22px #1a0b2638}
+body .mast .plain{width:33px;height:33px}.dock{background:#1b1024e9;border-color:#e4bff92c}.navlink{color:#ddc8e9}.navlink.active{color:#f6e3ff;background:#ba8dd728}
+#view-home .table-foot h1{font-size:clamp(38px,8vw,95px);line-height:.9}#view-home .table-foot h1 i{font-weight:400;color:#f0cafa}
+#view-home .stack-card{touch-action:none;transform:translate(5%,-3%) translate(var(--deck-x,0px),var(--deck-y,0px)) rotate(calc(5deg + var(--deck-tilt,0deg))) rotateX(var(--deck-rx,0deg)) rotateY(var(--deck-ry,0deg))}
+#view-home .stack-card.in-hand{transition:none;cursor:grabbing;box-shadow:0 3px #a98763,6px 25px 35px #0e0518c2}
+#view-home .stack-card:hover:not(.in-hand),#view-home .stack-card:focus-visible:not(.in-hand){transform:translate(5%,-7%) rotate(2deg)}
+.scene-head h1 i,.eyebrow,.upper-note,.role,.label{color:#edcdfb}
+.plain,.btn.ghost,.topic,.filter,.search,textarea,.spread-opt{background:#251431ba;border-color:#dfbaff55}.btn.gold,.topic.active,.filter.active,.steps .lit{background:#e8c5ff;color:#2e1544}.spread-opt.active{background:#69477c;border-color:#eac8ff}
+.question-panel,.archive-item,.catalog-card,.about-tile{background:linear-gradient(145deg,#462e56df,#281534f2);border-color:#e6c6fb54}
+#view-deal .deck-wrap,#view-reveal #revealGrid,#resultsGrid{border:0;background:none;box-shadow:none}
+#view-deal .deck-wrap::before,#view-reveal #revealGrid::before,#resultsGrid::before{display:none}
+#view-deal .deck-wrap{height:clamp(192px,37svh,335px);overflow:visible}
+#view-deal .floating-card{width:clamp(83px,26cqw,157px);touch-action:none;box-shadow:2px 6px 15px #11041caf}
+#view-deal .floating-card img{pointer-events:none;user-select:none;-webkit-user-drag:none}
+#view-deal .floating-card.pick-grabbed{opacity:.18!important}
+#pickedTray{min-height:75px;border:1px dashed #deb1f13b;border-radius:12px;padding:8px;align-items:center}
+#pickedTray.drop-active{background:#dcb4f129;border-color:#f1ceff}
+.picked-placeholder{width:clamp(33px,10vw,62px);border-color:#e6c7f5a1}
+.picked-placeholder.receiving img{opacity:.2}
+.flight-card{position:fixed;z-index:35;pointer-events:none;object-fit:contain;transform-origin:top left;margin:0;max-width:none;border-radius:6%;box-shadow:0 10px 24px #14041dbb}
+#view-reveal #revealGrid{padding:10px 0;gap:15px;justify-content:center}
+#view-reveal #revealGrid.single{grid-template-columns:minmax(0,240px)}
+#view-reveal #revealGrid .flip{max-width:205px}
+#view-reveal #revealGrid.five .flip{max-width:155px}
+#view-reveal .stage-controls{position:sticky;bottom:calc(var(--dock) + env(safe-area-inset-bottom));z-index:8;padding:8px;background:#1f112add;border:1px solid #e8c2ff37;border-radius:9px;backdrop-filter:blur(9px)}
+#view-reveal #revealGrid .role{font-size:10px}#view-reveal #revealGrid .short{font-size:13px}
+.reading-sheet,.modal-copy{color:#f0e2fa;background:linear-gradient(148deg,#4a315b,#2a1936 68%);border:1px solid #dfb0f15c;box-shadow:0 13px 35px #1407185e}
+.reading-sheet .eyebrow,.reading-sheet .role,.reading-sheet .rb-role,.modal-copy .smallcaps,.modal-copy .eyebrow{color:#ebcafd}
+.knowledge-card,.k-pair,.k-context,.k-synthesis,.k-reflection,.k-details{border-color:#e9c5ff43}
+.noctis-gesture button{background:#39224b;color:#f3d7ff;border-color:#eac4ff5c}
+#cardInspect{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:#f7e9fc;padding:max(8px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at center,#5a396d,#170e22 72%);overflow:hidden}
+#cardInspect[open]{display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;gap:4px}
+#cardInspect::backdrop{background:#160d1e}
+#cardInspect .inspect-close{position:absolute;z-index:6;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:43px;height:43px;font-size:26px;background:#22132be8}
+#inspectArt{width:min(calc(100vw - 30px),calc((100dvh - 92px) * .5625),470px);aspect-ratio:9/16}
+#inspectArt .turn-card{touch-action:none}
+#inspectName{font:clamp(19px,4vw,27px) var(--serif);align-self:start;margin-bottom:6px}
+@media(max-width:620px){
+#view-home .table-foot h1{font-size:clamp(37px,10.2vw,58px)}
+#view-reveal #revealGrid:not(.single){grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 12px}
+#view-reveal #revealGrid.five .flip{max-width:165px}
+#view-deal .floating-card{transform:translate(calc(var(--pos) * min(37px,9.3cqw)),calc(var(--drop) + var(--lift,0px))) rotate(var(--tilt))}
+}
+#view-home .stack-card img{pointer-events:none;user-select:none;-webkit-user-drag:none}
