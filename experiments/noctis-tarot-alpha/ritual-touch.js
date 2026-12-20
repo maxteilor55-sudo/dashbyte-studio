@@ -139,11 +139,11 @@
   let round=0;
   function labelPlaces(){[...tray.children].forEach((el,i)=>el.setAttribute('aria-label','Позиция '+(i+1)+' из '+spread))}
   renderDeck=function(){
-    originalDeal();labelPlaces();
+    originalDeal();labelPlaces();tray.style.visibility='';
     const stamp=++round,cards=[...deck.querySelectorAll('.floating-card')], note=$('#pickNote'), normal=note.textContent;
     cards.forEach((card,i)=>{card.dataset.ritualSlot=i;card.dataset.candidate=pool[i].id});
     if(reduced())return;
-    note.textContent='Перемешиваем колоду…';
+    note.textContent='Перемешиваем колоду…';tray.style.visibility='hidden';
     cards.forEach(card=>{card.disabled=true;card.style.visibility='hidden'});
     const distance=Math.min(116,deck.clientWidth*.29);
     const piles=[-1,1,-1,1].map((dir,i)=>{
@@ -161,7 +161,7 @@
     Promise.all(piles.map(([,p])=>p)).then(()=>{
       piles.forEach(([el])=>el.remove());
       if(stamp!==round||currentView!=='deal')return;
-      note.textContent='Раздаём карты…';
+      note.textContent='Раздаём карты…';tray.style.visibility='';
       [...tray.children].forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(12px) scale(.8)'},{opacity:1,transform:'none'}],{duration:260,delay:35*i,easing:'ease-out',fill:'backwards'}));
       const seq=cards.map((card,i)=>{
         const end=getComputedStyle(card).transform;card.style.visibility='';
