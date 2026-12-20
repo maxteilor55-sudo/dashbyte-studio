@@ -3,19 +3,46 @@
   const stack=document.querySelector('.stack-card'), home=stack.closest('.home-stack'), deck=$('#deckWrap'), tray=$('#pickedTray');
   const dialog=$('#cardInspect'), inspect=$('#inspectArt'), close=dialog.querySelector('.inspect-close');
   const originalShuffle=shuffle, originalDeal=renderDeck, originalPick=pickCard;
-  let nextOrder, homeDrag, pickDrag, ignoreStackClick=false, ignorePick=null, lastFocus;
+  let nextOrder, homeDrag, pickDrag, ignoreStackClickUntil=0, ignorePick=null, lastFocus;
+  let homeOrder=originalShuffle(CARDS), faceUp=false, shuffling=false;
+  const front=home.querySelector('.home-front'), stackStatus=$('#stackStatus');
   shuffle=function(items){if(items===CARDS&&nextOrder){const order=nextOrder;nextOrder=null;return order.slice()}return originalShuffle(items)};
-  function shuffleHome(){
-    nextOrder=originalShuffle(CARDS);haptic('light');
-    for(const [i,el] of [...home.querySelectorAll('.stack-card,.stack-fan')].entries()){
-      if(reduced())continue;
-      const base=getComputedStyle(el).transform;
-      el.getAnimations().forEach(a=>a.cancel());
-      el.animate([{transform:base},{transform:base+` translateX(${i?58:-58}px) rotate(${i?13:-13}deg) translateY(-11px)`,offset:.30},{transform:base+` translateX(${i?-15:15}px) rotate(${i?-7:7}deg)`,offset:.68},{transform:base}],{duration:480,easing:'cubic-bezier(.27,.74,.3,1)'});
+  function handFace(up){
+    const c=homeOrder[0];faceUp=up;
+    if(up && front.dataset.cardId!==c.id){
+      front.innerHTML=cardArt(c,false,false);front.dataset.cardId=c.id;
     }
+    stack.classList.toggle('face-up',up);
+    stack.setAttribute('aria-pressed',String(up));front.setAttribute('aria-hidden',String(!up));
+    stack.setAttribute('aria-label',up?c.name+'. Повернуть рубашкой вверх':'Перевернуть верхнюю карту');
+    stackStatus.textContent=up?c.name:'';
+  }
+  function shuffleHome(dir=1){
+    if(shuffling)return;
+    const prev=homeOrder[0].id, order=originalShuffle(CARDS);
+    if(order[0].id===prev){const i=1+Math.floor(entropy()*(order.length-1));[order[0],order[i]]=[order[i],order[0]];}
+    homeOrder=order;nextOrder=order.slice();haptic('light');handFace(false);
+    stackStatus.textContent='Колода перетасована. Сверху новая карта.';
+    if(reduced())return;
+    shuffling=true;home.classList.add('home-shuffling');
+    const fan=home.querySelector('.stack-fan'), packets=[stack,fan];
+    const distance=Math.min(113,home.clientWidth*.25);
+    const runs=packets.map((el,i)=>{
+      const base=getComputedStyle(el).transform, n=(i?1:-1)*dir, x=n*distance;
+      el.getAnimations().forEach(a=>a.cancel());
+      return el.animate([
+        {transform:base,zIndex:i?1:2},
+        {transform:base+` translate(${x}px,${i?20:-22}px) rotate(${n*23}deg)`,offset:.29,zIndex:i?3:2},
+        {transform:base+` translate(${-x*.27}px,${i?-15:22}px) rotate(${-n*11}deg)`,offset:.57,zIndex:i?3:2},
+        {transform:base+` translate(${-x*.15}px,${i?-4:7}px) rotate(${n*5}deg)`,offset:.83,zIndex:i?3:2},
+        {transform:base,zIndex:i?1:2}
+      ],{duration:570,easing:'cubic-bezier(.27,.64,.27,1)'});
+    });
+    Promise.allSettled(runs.map(a=>a.finished)).then(()=>{shuffling=false;home.classList.remove('home-shuffling')});
   }
   stack.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0)return;ignoreStackClick=false;homeDrag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};stack.setPointerCapture(e.pointerId);
+    if(!e.isPrimary||e.button!==0||shuffling)return;
+    ignoreStackClickUntil=0;homeDrag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};stack.setPointerCapture(e.pointerId);
   });
   stack.addEventListener('pointermove',e=>{
     if(homeDrag?.id!==e.pointerId)return;
@@ -23,19 +50,25 @@
     if(Math.hypot(dx,dy)>6)homeDrag.moved=true;
     if(!homeDrag.moved)return;
     const set=(p,v)=>stack.style.setProperty(p,v);
-    set('--deck-x',Math.max(-46,Math.min(46,dx/3))+'px');set('--deck-y',Math.max(-32,Math.min(32,dy/3))+'px');
+    set('--deck-x',Math.max(-59,Math.min(59,dx/2.5))+'px');set('--deck-y',Math.max(-37,Math.min(37,dy/3))+'px');
     set('--deck-tilt',Math.max(-22,Math.min(22,dx/6))+'deg');
-    set('--deck-rx',Math.max(-20,Math.min(20,-dy/5))+'deg');
-    set('--deck-ry',Math.max(-25,Math.min(25,dx/5))+'deg');
+    set('--deck-rx',Math.max(-24,Math.min(24,-dy/5))+'deg');
+    set('--deck-ry',Math.max(-28,Math.min(28,dx/5))+'deg');
     stack.classList.add('in-hand');
   });
   for(const type of ['pointerup','pointercancel'])stack.addEventListener(type,e=>{
-    if(homeDrag?.id!==e.pointerId)return;const {x,moved}=homeDrag;homeDrag=null;
+    if(homeDrag?.id!==e.pointerId)return;const {x,y,moved}=homeDrag;homeDrag=null;
     stack.classList.remove('in-hand');
     for(const p of ['--deck-x','--deck-y','--deck-tilt','--deck-rx','--deck-ry'])stack.style.removeProperty(p);
-    if(moved){ignoreStackClick=true;if(type==='pointerup'&&Math.abs(e.clientX-x)>64)shuffleHome();}
+    if(!moved)return;ignoreStackClickUntil=performance.now()+350;
+    if(type==='pointerup'){
+      const dx=e.clientX-x,dy=e.clientY-y;
+      if(Math.abs(dx)>=65&&Math.abs(dx)>=Math.abs(dy)*.8)shuffleHome(Math.sign(dx));
+      else if(Math.abs(dx)>=26||Math.abs(dy)>=37)handFace(!faceUp);
+    }
   });
-  stack.addEventListener('click',()=>{if(ignoreStackClick){ignoreStackClick=false;return}shuffleHome()});
+  stack.addEventListener('click',()=>{if(shuffling||performance.now()<ignoreStackClickUntil)return;handFace(!faceUp)});
+  stack.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();shuffleHome(e.key==='ArrowRight'?1:-1)}});
   function ghostOf(card,box){
     const g=document.createElement('img');g.src=card.querySelector('img').currentSrc||card.querySelector('img').src;
     g.className='flight-card';g.alt='';g.setAttribute('aria-hidden','true');
