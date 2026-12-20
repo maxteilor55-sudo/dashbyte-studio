@@ -65,7 +65,9 @@
     if(el&&!el.classList.contains('dragging')&&e.pointerType==='mouse'){hover=el;queue(e,el,0,0,false);}
   },true);
   for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,e=>{
-    if(!held||held.id!==e.pointerId)return;const {el,moved,x}=held;held=null;
+    if(!held||held.id!==e.pointerId)return;
+    if(name==='lostpointercapture'&&e.target!==held.el)return;
+    const {el,moved,x}=held;held=null;
     if(latest?.[1]===el)latest=null;
     el.classList.remove('dragging','is-hand');reset(el);
     if(!moved||name!=='pointerup')return;
