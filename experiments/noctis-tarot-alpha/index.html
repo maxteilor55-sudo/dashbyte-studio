@@ -143,6 +143,7 @@ body{
   .hero-art .mock-card { max-width: 105px; }
 }
 </style>
+<link rel="stylesheet" href="atelier.css">
 </head>
 <body>
 <div id="bg"></div><div id="stars" aria-hidden="true"></div><div class="grain"></div>
@@ -446,5 +447,6 @@ startApp();
 enableCardKeys(document);
 new MutationObserver(records=>{for(const r of records)for(const node of r.addedNodes)if(node.nodeType===1 && (node.matches('.turn-card')||node.querySelector('.turn-card')))enableCardKeys(node.parentElement||node)}).observe(document.body,{childList:true,subtree:true});
 </script>
+<script src="atelier.js"></script>
 </body>
 </html>
