@@ -4,41 +4,82 @@
   const dialog=$('#cardInspect'), inspect=$('#inspectArt'), close=dialog.querySelector('.inspect-close');
   const originalShuffle=shuffle, originalDeal=renderDeck, originalPick=pickCard;
   let nextOrder, homeDrag, pickDrag, ignoreStackClickUntil=0, ignorePick=null, lastFocus;
-  let homeOrder=originalShuffle(CARDS), faceUp=false, shuffling=false;
-  const front=home.querySelector('.home-front'), stackStatus=$('#stackStatus');
+  let homeOrder=originalShuffle(CARDS), faceUp=false, shuffling=false, faceTicket=0, pending, turnAnimation;
+  const front=home.querySelector('.home-front'), rotor=home.querySelector('.home-rotor'), stackStatus=$('#stackStatus');
   shuffle=function(items){if(items===CARDS&&nextOrder){const order=nextOrder;nextOrder=null;return order.slice()}return originalShuffle(items)};
-  function handFace(up){
-    const c=homeOrder[0];faceUp=up;
-    if(up && front.dataset.cardId!==c.id){
-      front.innerHTML=cardArt(c,false,false);front.dataset.cardId=c.id;
-    }
+  function preload(c){
+    if(pending?.id===c.id)return pending;
+    const img=new Image();img.className='home-face-image';img.alt=c.name;img.draggable=false;
+    img.decoding='async';img.fetchPriority='high';img.src='cards/'+c.id+'.jpg';
+    const entry={id:c.id,img,ready:false,promise:null};
+    entry.promise=img.decode().then(()=>{entry.ready=true;return true},()=>false);
+    pending=entry;return entry;
+  }
+  preload(homeOrder[0]);
+  function rotateFace(up){
+    const from=faceUp?180:0,to=up?180:0,c=homeOrder[0];
+    turnAnimation?.cancel();faceUp=up;
     stack.classList.toggle('face-up',up);
     stack.setAttribute('aria-pressed',String(up));front.setAttribute('aria-hidden',String(!up));
     stack.setAttribute('aria-label',up?c.name+'. Повернуть рубашкой вверх':'Перевернуть верхнюю карту');
     stackStatus.textContent=up?c.name:'';
+    if(from===to||reduced())return null;
+    turnAnimation=rotor.animate([
+      {transform:`translateZ(0px) rotateY(${from}deg)`},
+      {transform:'translateZ(29px) rotateY(90deg)',offset:.48},
+      {transform:`translateZ(0px) rotateY(${to}deg)`}
+    ],{duration:435,easing:'cubic-bezier(.27,.58,.28,1)'});
+    return turnAnimation;
+  }
+  function handFace(up){
+    const ticket=++faceTicket;
+    if(!up)return rotateFace(false);
+    const c=homeOrder[0],entry=preload(c);
+    const show=()=>{
+      if(ticket!==faceTicket||homeOrder[0].id!==c.id||shuffling)return;
+      if(!entry.ready){if(pending===entry)pending=null;toast('Не удалось загрузить изображение карты');return;}
+      if(front.dataset.cardId!==c.id){front.replaceChildren(entry.img);front.dataset.cardId=c.id;}
+      haptic('light');rotateFace(true);
+    };
+    if(entry.ready)show();else entry.promise.then(show);
   }
   function shuffleHome(dir=1){
     if(shuffling)return;
     const prev=homeOrder[0].id, order=originalShuffle(CARDS);
     if(order[0].id===prev){const i=1+Math.floor(entropy()*(order.length-1));[order[0],order[i]]=[order[i],order[0]];}
-    homeOrder=order;nextOrder=order.slice();haptic('light');handFace(false);
-    stackStatus.textContent='Колода перетасована. Сверху новая карта.';
-    if(reduced())return;
     shuffling=true;home.classList.add('home-shuffling');
-    const fan=home.querySelector('.stack-fan'), packets=[stack,fan];
-    const distance=Math.min(113,home.clientWidth*.25);
-    const runs=packets.map((el,i)=>{
-      const base=getComputedStyle(el).transform, n=(i?1:-1)*dir, x=n*distance;
-      el.getAnimations().forEach(a=>a.cancel());
-      return el.animate([
-        {transform:base,zIndex:i?1:2},
-        {transform:base+` translate(${x}px,${i?20:-22}px) rotate(${n*23}deg)`,offset:.29,zIndex:i?3:2},
-        {transform:base+` translate(${-x*.27}px,${i?-15:22}px) rotate(${-n*11}deg)`,offset:.57,zIndex:i?3:2},
-        {transform:base+` translate(${-x*.15}px,${i?-4:7}px) rotate(${n*5}deg)`,offset:.83,zIndex:i?3:2},
-        {transform:base,zIndex:i?1:2}
-      ],{duration:570,easing:'cubic-bezier(.27,.64,.27,1)'});
-    });
-    Promise.allSettled(runs.map(a=>a.finished)).then(()=>{shuffling=false;home.classList.remove('home-shuffling')});
+    const closing=handFace(false);
+    homeOrder=order;nextOrder=order.slice();preload(order[0]);haptic('light');
+    const revealStatus=()=>{shuffling=false;home.classList.remove('home-shuffling');stackStatus.textContent='Колода перетасована. Сверху новая карта.';};
+    if(reduced()){revealStatus();return;}
+    const run=()=>{
+      const fan=home.querySelector('.stack-fan');
+      const strips=Array.from({length:5},(_,i)=>{
+        const el=document.createElement('span');el.className='shuffle-slip';el.setAttribute('aria-hidden','true');home.append(el);return [el,i];
+      });
+      const distance=Math.min(106,home.clientWidth*.25);
+      const packets=[stack,fan].map((el,i)=>{
+        const base=getComputedStyle(el).transform, n=(i?1:-1)*dir, x=n*distance;
+        return el.animate([
+          {transform:base,zIndex:i?1:3},
+          {transform:base+` translate(${x}px,${i?16:-19}px) rotate(${n*25}deg)`,offset:.24,zIndex:i?2:4},
+          {transform:base+` translate(${x*.62}px,${i?22:-18}px) rotate(${n*13}deg)`,offset:.51,zIndex:i?2:4},
+          {transform:base+` translate(${-x*.14}px,${i?-3:5}px) rotate(${n*4}deg)`,offset:.81,zIndex:i?2:4},
+          {transform:base,zIndex:i?1:3}
+        ],{duration:720,easing:'cubic-bezier(.24,.63,.24,1)'});
+      });
+      const slips=strips.map(([el,i])=>{
+        const n=(i%2?1:-1)*dir,x=n*distance*.85;
+        return el.animate([
+          {transform:`translate(-50%,-50%) translateX(${x}px) rotate(${n*20}deg)`,opacity:0},
+          {transform:`translate(-50%,-50%) translateX(${x*.57}px) translateY(${-18+i*5}px) rotate(${n*10}deg)`,opacity:1,offset:.21},
+          {transform:`translate(-50%,-50%) translateX(${-x*.24}px) translateY(${13-i*4}px) rotate(${-n*7}deg)`,opacity:1,offset:.52},
+          {transform:'translate(-50%,-50%) rotate(0deg)',opacity:0}
+        ],{delay:155+i*46,duration:387,easing:'cubic-bezier(.21,.62,.27,1)'});
+      });
+      Promise.allSettled([...packets,...slips].map(a=>a.finished)).then(()=>{strips.forEach(([e])=>e.remove());revealStatus();});
+    };
+    if(closing)closing.finished.catch(()=>{}).then(run);else run();
   }
   stack.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0||shuffling)return;
