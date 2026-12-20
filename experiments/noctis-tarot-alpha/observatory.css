@@ -118,3 +118,5 @@ body .mast .plain{width:33px;height:33px}.dock{background:#1b1024e9;border-color
  #view-deal .deck-wrap{height:clamp(248px,43dvh,360px)}
 }
 @media(max-height:520px){#view-home .stack-card,#view-home .stack-fan{width:min(35vw,119px)}}
+
+#view-home .table-shell{max-height:none}
